@@ -11,7 +11,25 @@ function loadTasks() {
     if (!stored) return [];
 
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .filter(
+        (item) =>
+          item !== null &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          typeof item.id === "string" &&
+          item.id.trim().length > 0 &&
+          typeof item.title === "string" &&
+          item.title.trim().length > 0 &&
+          ["Todo", "In Progress", "Done"].includes(item.status) &&
+          ["Low", "Medium", "High"].includes(item.priority),
+      )
+      .map((item) => ({
+        ...item,
+        note: typeof item.note === "string" ? item.note : "",
+      }));
   } catch {
     return [];
   }
@@ -59,6 +77,16 @@ export default function App() {
   }
 
   function handleNoteChange(id, note) {
+    if (note.trim().length >= 10) {
+      setStatusErrors((prev) => {
+        if (!prev[id]) return prev;
+
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+
     setTasks((prev) =>
       prev.map((task) => (task.id === id ? { ...task, note } : task)),
     );
